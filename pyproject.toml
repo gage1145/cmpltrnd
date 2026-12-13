@@ -1,0 +1,35 @@
+[project]
+name = "cmpltrnd"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.4",
+    "django-environ>=0.14.0",
+    "django-htmx>=1.29.0",
+    "django-simple-history>=3.13.0",
+    "django-tasks>=0.12.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "plotly>=7.2.0",
+    "scipy>=1.18.1",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "cmpltrnd.settings.dev"
+python_files = ["test_*.py", "tests.py"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.7",
+]
