@@ -10,12 +10,22 @@ from .periods import period_start
 
 
 class Granularity(models.TextChoices):
+    DAY = 'day', 'Day'
     WEEK = 'week', 'Week'
     MONTH = 'month', 'Month'
     QUARTER = 'quarter', 'Quarter'
+    YEAR = 'year', 'Year'
 
+class NumeratorBasis(models.TextChoices):
+        PARENT_SAME_SYS_CMPL = "parent_same_sys_cmpl", "Parent Same System Complaint"
+        N_COMPLAINTS = "n_complaints", "Complaint Count"
 
 class DenominatorBasis(models.TextChoices):
+    EVENT_DATE = 'event_date', 'Event Date'
+    PATIENT_DATE = 'patient_date', 'Patient Date'
+    CMPL_OPEN_DATE = "cmpl_open_date", "Complaint Opened Date"
+    AWARE_DATE = 'aware_date', 'Aware Date'
+    PRODUCT_AGE = 'product_age', 'Product Age'
     SHIPPED = 'shipped', 'Units shipped'
     SOLD = 'sold', 'Units sold'
 
@@ -78,7 +88,7 @@ class Denominator(models.Model):
         max_length=10, choices=Granularity.choices, default=Granularity.MONTH
     )
     basis = models.CharField(
-        max_length=10, choices=DenominatorBasis.choices, default=DenominatorBasis.SHIPPED
+        max_length=14, choices=DenominatorBasis.choices, default=DenominatorBasis.EVENT_DATE
     )
     period_start = models.DateField()
     units = models.PositiveBigIntegerField()

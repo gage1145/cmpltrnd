@@ -15,7 +15,7 @@ from .models import (
 
 @admin.register(Monitor)
 class MonitorAdmin(SimpleHistoryAdmin):
-    list_display = ('name', 'owner', 'is_active', 'created_at')
+    list_display = ('name', 'owner', 'is_active', 'created_at', 'description')
     list_filter = ('is_active',)
     search_fields = ('name',)
 

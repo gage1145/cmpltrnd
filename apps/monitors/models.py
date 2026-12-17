@@ -22,7 +22,7 @@ import trending
 from apps.audit.exceptions import ImmutableRecordError
 from apps.audit.models import ESignature, SignatureMeaning
 from apps.catalog.models import ComplaintCode, Product, ProductFamily
-from apps.complaints.models import DenominatorBasis, Granularity
+from apps.complaints.models import DenominatorBasis, Granularity, NumeratorBasis
 
 
 def validate_method_name(value):
@@ -136,10 +136,15 @@ class MonitorVersion(models.Model):
     )
 
     granularity = models.CharField(
-        max_length=10, choices=Granularity.choices, default=Granularity.MONTH
+        max_length=14, choices=Granularity.choices, default=Granularity.MONTH
     )
+
+    numerator_basis = models.CharField(
+        max_length=20, choices=NumeratorBasis.choices, default=NumeratorBasis.N_COMPLAINTS
+    )
+
     denominator_basis = models.CharField(
-        max_length=10, choices=DenominatorBasis.choices, default=DenominatorBasis.SHIPPED
+        max_length=14, choices=DenominatorBasis.choices, default=DenominatorBasis.EVENT_DATE
     )
     lookback_periods = models.PositiveSmallIntegerField(
         default=24, help_text='Number of most recent periods passed to the criteria.'
@@ -380,8 +385,8 @@ class MonitorRun(models.Model):
         BACKTEST = 'backtest', 'Backtest'
 
     version = models.ForeignKey(MonitorVersion, on_delete=models.PROTECT, related_name='runs')
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.RUNNING)
-    trigger = models.CharField(max_length=10, choices=Trigger.choices, default=Trigger.SCHEDULED)
+    status = models.CharField(max_length=14, choices=Status.choices, default=Status.RUNNING)
+    trigger = models.CharField(max_length=14, choices=Trigger.choices, default=Trigger.SCHEDULED)
     triggered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name='+'
     )

@@ -12,7 +12,7 @@ class ComplaintCodingInline(admin.TabularInline):
 @admin.register(Complaint)
 class ComplaintAdmin(admin.ModelAdmin):
     list_display = ('complaint_number', 'received_date', 'product', 'lot_number', 'region')
-    list_filter = ('product__family', 'region', 'manufacturing_site', 'is_reportable')
+    list_filter = ('product__product_family', 'region', 'manufacturing_site', 'is_reportable')
     search_fields = ('complaint_number', 'lot_number')
     date_hierarchy = 'received_date'
     inlines = [ComplaintCodingInline]
@@ -21,7 +21,7 @@ class ComplaintAdmin(admin.ModelAdmin):
 @admin.register(Denominator)
 class DenominatorAdmin(admin.ModelAdmin):
     list_display = ('product', 'granularity', 'basis', 'period_start', 'units')
-    list_filter = ('granularity', 'basis', 'product__family')
+    list_filter = ('granularity', 'basis', 'product__product_family')
 
 
 @admin.register(SyncRun)

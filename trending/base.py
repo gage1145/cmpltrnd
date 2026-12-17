@@ -9,7 +9,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, ClassVar
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -54,8 +54,8 @@ class Result:
 class Method(ABC):
     """A trending method. Subclasses declare ``name`` and default ``params``."""
 
-    name: ClassVar[str]
-    default_params: ClassVar[dict[str, Any]] = {}
+    name: str
+    default_params: dict[str, Any] = {}
 
     def resolve_params(self, params: dict[str, Any] | None) -> dict[str, Any]:
         params = params or {}

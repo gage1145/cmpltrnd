@@ -7,7 +7,6 @@ from simple_history.models import HistoricalRecords
 
 class CatalogItem(models.Model):
     code = models.CharField(max_length=64, unique=True)
-    name = models.CharField(max_length=255)
     is_active = models.BooleanField(default=True)
 
     history = HistoricalRecords(inherit=True)
@@ -17,10 +16,36 @@ class CatalogItem(models.Model):
         ordering = ['code']
 
     def __str__(self):
-        return f'{self.code} - {self.name}'
+        return f'{self.code}'
+
+
+class Region(models.Model):
+    country = models.CharField(blank=True)
+    state_province = models.CharField(blank=True)
+    county = models.CharField(blank=True)
+    city = models.CharField(blank=True)
+    address_1 = models.CharField(blank=True)
+    address_2 = models.CharField(blank=True)
+    zip = models.CharField(blank=True)
+
+    def __str__(self):
+        return f"{self.address_1}, {self.city} {self.zip}"
+
+
+class Site(CatalogItem):
+    name = models.CharField(blank=True)
+    region = models.ForeignKey(Region, blank=True, on_delete=models.PROTECT)
+
+
+class Division(CatalogItem):
+    """Company Division"""
+    name = models.CharField(blank=True)
+    site = models.ForeignKey(Site, blank=True, on_delete=models.PROTECT)
 
 
 class ProductFamily(CatalogItem):
+    product_family = models.CharField(blank=True, unique=True)
+    division = models.ForeignKey(Division, blank=True, on_delete=models.PROTECT, related_name="division")
     description = models.TextField(blank=True)
 
     class Meta(CatalogItem.Meta):
@@ -28,24 +53,51 @@ class ProductFamily(CatalogItem):
 
 
 class Product(CatalogItem):
-    family = models.ForeignKey(ProductFamily, on_delete=models.PROTECT, related_name='products')
+    model_number = models.CharField(blank=True, unique=True)
+    product_family = models.ForeignKey(ProductFamily, blank=True, on_delete=models.PROTECT)
+    device_type = models.CharField(blank=True)
+    upn = models.CharField(blank=True, unique=True)
+    capital_equipment = models.BooleanField(default=False)
+    single_use_device = models.BooleanField(default=False)
+    active_implantable = models.BooleanField(default=False)
+    description = models.TextField(blank=True)
 
 
-class Region(CatalogItem):
-    """Market/geographic region where complaints originate."""
+class Facility(CatalogItem):
+    """Facility where complaints originated from"""
+    type = models.CharField(max_length=64, blank=True)
+    region = models.ForeignKey(Region, blank=True, on_delete=models.PROTECT)
+
+    class Meta(CatalogItem.Meta):
+        verbose_name_plural = 'facilities'
 
 
-class Site(CatalogItem):
-    """Manufacturing site."""
+class Device(CatalogItem):
+    product = models.ForeignKey(Product, blank=True, on_delete=models.PROTECT)
+    serial_number = models.IntegerField(blank=True)
+    plant = models.ForeignKey(Site, blank=True, on_delete=models.PROTECT)
+    batch = models.IntegerField(blank=True)
 
 
 class ComplaintCode(CatalogItem):
     """A node in the complaint code hierarchy. Monitors can roll a code up with its descendants."""
 
-    parent = models.ForeignKey(
-        'self', on_delete=models.PROTECT, null=True, blank=True, related_name='children'
-    )
-    description = models.TextField(blank=True)
+    class CodeType(models.TextChoices):
+        AR_COMPONENT = 'as_reported_component_code', 'As Reported Component Code'
+        AR_DEVICE = 'as_reported_device_code', 'As Reported Device Code'
+        AR_PATIENT = 'as_reported_patient_code', 'As Reported Patient Code'
+        AR_IMPACT = 'as_reported_impact_code', 'As Reported Impact Code'
+        AA_COMPONENT = 'as_analyzed_component_code', 'As Analyzed Component Code'
+        AA_CODE = 'as_analyzed_code', 'As Analyzed Code'
+        IC_CODE = 'investigation_conclusion_code', 'Investigation Conclusion Code'
+
+    code_type = models.CharField(choices=CodeType.choices, default=CodeType.AR_COMPONENT)
+    code_description = models.CharField(blank=True)
+    parent = models.ForeignKey('self', on_delete=models.PROTECT, null=True, blank=True, related_name='children')
+    note = models.TextField(blank=True)
+    
+    def __str__(self):
+        return f'{self.code}: {self.code_description}'
 
     def clean(self):
         node = self.parent
