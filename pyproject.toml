@@ -24,6 +24,10 @@ python_files = ["test_*.py", "tests.py"]
 line-length = 100
 extend-exclude = ["**/migrations/*"]
 
+[tool.ruff.lint.per-file-ignores]
+# Django Meta/admin class attributes (ordering, list_display, ...) are idiomatic mutable lists.
+"apps/**" = ["RUF012"]
+
 [tool.ruff.format]
 quote-style = "single"
 

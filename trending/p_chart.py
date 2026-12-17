@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import ClassVar
 
 from .base import Method, Result, TrendInput, register
 
@@ -18,7 +19,7 @@ class PChart(Method):
     """
 
     name = 'p_chart'
-    default_params = {
+    default_params: ClassVar[dict] = {
         'sigma': 3.0,
         'baseline_periods': None,
         'evaluate_last': 1,

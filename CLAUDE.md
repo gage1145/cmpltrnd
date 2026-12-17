@@ -36,11 +36,36 @@ The frontend will be server-rendered Django templates with **HTMX** for drill-do
 
 Most apps are still empty scaffolds. The roadmap is: catalog and complaint models with seed data → Monitor Manager CRUD and runs → alerts lifecycle → dashboards → evaluator → notifications and Snowflake sync → e-signatures and reports.
 
-## Regulated-design rules
+## Model design and regulated-design rules
 
-- A **monitor version is immutable**. Editing a monitor creates a new `MonitorVersion` that goes through draft → approved, and only approved versions run. Each `MonitorRun` records the exact version and the data window it used.
-- Monitor versions, signals and catalog data get an audit history (planned: `django-simple-history`). Closing a signal requires a justification and an e-signature.
-- Only increases in complaint rates should signal (the p-chart uses only the UCL, and Mann-Kendall defaults to `alternative='increasing'`).
+The app dependency direction is `catalog ← complaints ← monitors ← alerts`, and `audit` is used by all of them. Never import against that direction.
+
+- **Immutability is enforced in the models.** It isn't just a convention. Locked records raise `apps.audit.exceptions.ImmutableRecordError` from `save()` and `delete()`. The locked records are:
+  - non-draft `MonitorVersion`s, including their criteria and scope
+  - finished `MonitorRun`s
+  - closed `Signal`s
+  - `SignalNote`s
+  - `ESignature`s
+
+  Bulk `QuerySet.update()` and `QuerySet.delete()` bypass these guards, so don't use them on these models.
+- **Monitor versioning:**
+  - `Monitor.create_draft(user, change_reason)` copies the approved version, including its scope and criteria.
+  - `MonitorVersion.approve(user, password)` checks that the version is complete. It also requires an approver who isn't the author (`MONITORS_REQUIRE_INDEPENDENT_APPROVAL`) and a valid e-signature. It then supersedes the previous approved version.
+  - Database constraints allow at most one draft and one approved version per monitor.
+  - Only the approved version can have scheduled or manual runs. Any version can be backtested.
+- **Scope:** a version's scope uses explicit through models (`VersionProduct`, `VersionProductFamily`, `VersionComplaintCode`) with `PROTECT` on the catalog side. Automatic many-to-many tables would CASCADE and silently shrink a locked scope. `m2m_changed` receivers block add, remove and clear on locked versions from both sides of the relation.
+  - Use `version.product_ids()` (which expands product families) and `version.complaint_code_ids()` (which expands the code tree when `include_code_descendants` is set).
+- **Signals:**
+  - `Signal.record(run)` attaches a tripped run to the monitor's one non-closed signal (enforced by a DB constraint). It opens a new signal only if none is active.
+  - Lifecycle changes go through `start_review`, `escalate(capa_reference)` and `close(user, password, reason, justification)`. Closing requires an e-signature, and closed is a terminal state.
+- **E-signatures:** use `ESignature.sign(user, password, obj, meaning)`, which re-authenticates the user and snapshots their printed name.
+  - Workflow methods set `instance._history_user` so that `django-simple-history` records who made the change even outside a request.
+  - History is kept on catalog models, `Monitor`, `MonitorVersion`, `MonitorCriterion` and `Signal`.
+  - Complaint data has no history, because Snowflake is the system of record.
+- **Complaint coding:** a complaint can carry several codes through `ComplaintCoding`. When counting complaints for a scope, count each complaint once even if it has several matching codes.
+- **Periods:** time bucketing goes through `apps.complaints.periods.period_start(date, granularity)`. Weeks start on Monday. `Denominator.period_start` must line up with its granularity.
+- **Signal direction:** only increases in complaint rates should signal. The p-chart uses only the UCL, and Mann-Kendall defaults to `alternative='increasing'`.
+- **Admin:** it is read-only for locked records and is not where workflows happen. Approval and closing need an e-signature, so they go through the model methods.
 
 ## Commands
 
@@ -51,11 +76,11 @@ uv sync                                   # install deps from uv.lock
 uv run python manage.py runserver
 uv run python manage.py makemigrations && uv run python manage.py migrate
 uv run python manage.py startapp <name> apps/<name>   # mkdir first; then set name='apps.<name>' and add to INSTALLED_APPS
-uv run python manage.py test                                       # all tests (Django runner)
-uv run python manage.py test trending.tests.test_methods.PChartTests.test_spike_signals   # single test
-uv run python -m unittest discover -s trending/tests -t .          # trending only, no Django
+uv run pytest                                                      # all tests
+uv run pytest apps/monitors/tests.py::test_approve_signs_and_locks # single test
+uv run pytest -k signal                                            # by keyword
+uv run ruff check .                                                # lint (RUF012 ignored under apps/ for Django Meta/admin)
+uv run python manage.py makemigrations --check --dry-run          # detect missing migrations
 ```
 
-pytest and ruff are configured in `pyproject.toml` but **not installed yet**. Once you've installed them, use `uv run pytest` (single test: `uv run pytest trending/tests/test_methods.py::PChartTests::test_spike_signals`) and `uv run ruff check .`.
-
-These planned dependencies haven't been added yet: numpy, pandas, scipy, plotly, django-htmx, django-simple-history, django-tasks (for scheduling through Django's `django.tasks` API, with a DB backend and worker) and django-environ. The dev dependencies pytest, pytest-django and ruff are also missing.
+The tests use pytest-django. Shared fixtures live in the root `conftest.py`: `author`, `approver`, `product`, `family`, `codes` (a small code tree), `monitor`, `draft` and `approved`. Signature tests import `PASSWORD` from `conftest`. App tests go in `apps/<app>/tests.py`, and the `trending` tests in `trending/tests/`. Scheduling will use the `django.tasks` API through the `django-tasks` DB backend, which is installed but not yet wired up.

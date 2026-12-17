@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from statistics import median
+from typing import ClassVar
 
 from .base import Method, Result, TrendInput, register
 
@@ -59,7 +60,7 @@ class MannKendall(Method):
     """
 
     name = 'mann_kendall'
-    default_params = {
+    default_params: ClassVar[dict] = {
         'alpha': 0.05,
         'alternative': 'increasing',  # 'increasing' | 'decreasing' | 'two-sided'
         'window': None,
