@@ -11,5 +11,6 @@ wheels/
 
 # Django
 db.sqlite3
+region.sqlite3
 staticfiles/
 .env

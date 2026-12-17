@@ -13,6 +13,10 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 # settings/ is one level deeper than the default layout.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -47,12 +51,12 @@ INSTALLED_APPS = [
     'apps.accounts',
     'apps.catalog',
     'apps.complaints',
-    'apps.monitors',
-    'apps.alerts',
-    'apps.evaluator',
-    'apps.dashboards',
-    'apps.notifications',
-    'apps.audit',
+    # 'apps.monitors',
+    # 'apps.alerts',
+    # 'apps.evaluator',
+    # 'apps.dashboards',
+    # 'apps.notifications',
+    # 'apps.audit',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -90,6 +94,10 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'cmpltrnd.wsgi.application'
 
+DATABASE_ROUTERS = [
+    'cmpltrnd.routers.SnowflakeReadOnlyRouter'
+]
+
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
@@ -98,6 +106,20 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+    },
+    'snowflake': {
+        'ENGINE': 'django_snowflake',
+        'NAME': 'GCMS',
+        'SCHEMA': 'PUBLIC',
+        'WAREHOUSE': 'GCMS_CONSUMER_ANALYTICS_WH',
+        'USER': os.getenv('SNOWFLAKE_USER'),
+        'ACCOUNT': os.getenv('SNOWFLAKE_ACCOUNT'),
+        'OPTIONS': {
+            'role': 'UDP_GCMSANALYTICS_PROD_READ',
+            # 'token': os.getenv('SNOWFLAKE_PAT'),
+            # 'authenticator': 'PROGRAMMATIC_ACCESS_TOKEN'
+            'authenticator': 'externalbrowser'
+        },
     }
 }
 
